@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Germenu 3D</title>
+<meta name="description" content="See a dish from every side, then take it apart to see what is in it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Young+Serif&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" tabindex="0" role="img" aria-label="3D dish"></canvas>
+<div id="labels" aria-hidden="true"></div>
+
+<header>
+  <p class="brand">Germenu</p>
+  <h1 id="name"></h1>
+  <p id="about"></p>
+</header>
+
+<footer>
+  <button id="toggle" type="button" aria-pressed="false">Take it apart</button>
+  <nav id="dishes" aria-label="Dishes"></nav>
+</footer>
+
+<section class="sr" aria-live="polite"><h2>Ingredients</h2><ul id="parts"></ul></section>
+
+<script src="dishes.js"></script>
+<script src="scene.js"></script>
+</body>
+</html>
