@@ -1,35 +1,38 @@
+/* Colors and type are the Germenu site's own dark theme (.landing-theme in its styles.css). */
 :root{
-  --table:#12080c; --cream:#fbeedd; --soft:#cbb0a4; --saffron:#ffb84a; --line:rgba(251,238,221,.28);
-  --display:"Young Serif",Georgia,serif; --text:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --background:oklch(0.215 0.045 168); --foreground:oklch(0.97 0.012 130); --muted-foreground:oklch(0.81 0.03 150);
+  --lime:oklch(0.88 0.2 128); --lime-foreground:oklch(0.22 0.05 150); --radius:.875rem;
+  --font-sans:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;background:var(--table);color:var(--cream);font:400 16px/1.45 var(--text);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--background);color:var(--foreground);font:400 16px/1.45 var(--font-sans);overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #gl:active{cursor:grabbing}
 header,footer{position:fixed;left:0;right:0;pointer-events:none;padding-inline:max(20px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-right))}
 header{top:0;padding-top:calc(18px + env(safe-area-inset-top))}
-.brand{margin:0 0 14px;font-weight:600;color:var(--saffron)}
-h1{margin:0;font:400 clamp(34px,6vw,68px)/1.02 var(--display);text-wrap:balance}
-#about{margin:8px 0 0;max-width:32ch;color:var(--soft)}
+.brand{margin:0 0 14px;font-weight:600;color:var(--lime)}
+h1{margin:0;font:800 clamp(32px,5.4vw,64px)/1.05 var(--font-sans);letter-spacing:-.02em;text-wrap:balance}
+#about{margin:8px 0 0;max-width:32ch;color:var(--muted-foreground)}
 footer{bottom:0;padding-bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px}
 button{font:inherit;color:inherit;cursor:pointer;pointer-events:auto;border:0;background:none}
-#toggle{min-height:48px;padding:0 26px;border-radius:24px;background:var(--saffron);color:#2a1206;font-weight:600;transition:background .2s}
-#toggle:hover{background:#ffc970}
+#toggle{min-height:48px;padding:0 26px;border-radius:var(--radius);background:var(--lime);color:var(--lime-foreground);font-weight:600;transition:background .2s}
+#toggle:hover{background:oklch(0.93 0.17 126)}
 #dishes{display:flex;max-width:100%;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
-#dishes button{flex:none;min-height:44px;padding:0 14px;color:var(--soft);border-bottom:2px solid transparent}
-#dishes button:hover{color:var(--cream)}
-#dishes [aria-current=true]{color:var(--cream);border-color:var(--saffron)}
-:focus-visible{outline:2px solid var(--saffron);outline-offset:-3px}
-#toggle:focus-visible{outline-color:var(--cream);outline-offset:3px}
+#dishes button{flex:none;min-height:44px;padding:0 14px;color:var(--muted-foreground);border-bottom:2px solid transparent}
+#dishes button:hover{color:var(--foreground)}
+#dishes [aria-current=true]{color:var(--foreground);border-color:var(--lime)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:-3px}
+#toggle:focus-visible{outline-color:var(--foreground);outline-offset:3px}
 #labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
-.label{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:20px;opacity:0;text-shadow:0 0 6px var(--table),0 0 12px var(--table)}
-.label::before{content:"";position:absolute;top:10px;width:22px;height:1px;background:var(--saffron)}
-.label.r{padding-left:28px}.label.r::before{left:0}
-.label.l{padding-right:28px}.label.l::before{right:0}
+.label{position:absolute;left:0;top:0;white-space:nowrap;font-size:15px;line-height:20px;opacity:0;text-shadow:0 0 6px var(--background),0 0 12px var(--background)}
+.label{transition:opacity .25s}
+.label::before{content:"";position:absolute;top:50%;width:var(--reach,20px);height:1px;background:var(--lime)}
+.label.r::before{right:calc(100% + 6px)}
+.label.l::before{left:calc(100% + 6px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .nogl #gl,.nogl #labels,.nogl #toggle{display:none}
 .nogl .sr{position:fixed;inset:45% 20px auto;width:auto;height:auto;clip-path:none}
-@media (max-width:600px){.brand{margin-bottom:8px}.label{font-size:13px}.label::before{width:14px}.label.r{padding-left:18px}.label.l{padding-right:18px}}
+@media (max-width:600px){.brand{margin-bottom:8px}.label{font-size:13px;line-height:16px;width:min-content;white-space:normal}.label.l{text-align:right}#dishes{align-self:stretch;margin-inline:-20px;padding-inline:20px}}
 @media (max-height:500px){footer{flex-direction:row;justify-content:space-between}h1{font-size:28px}#about{display:none}}

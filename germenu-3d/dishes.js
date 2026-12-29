@@ -3,7 +3,7 @@
    (how far it rises when the dish is taken apart), and a list of surfaces.
    A surface is f(u,v) -> [x,y,z] with u,v in 0..1; the table is y = 0. */
 (() => {
-  const { sin, cos, PI, abs, sqrt, hypot, min, max, sign, pow } = Math, TAU = PI * 2;
+  const { sin, cos, PI, abs, sqrt, hypot, min, max, pow } = Math, TAU = PI * 2;
 
   // Seeded random, so a dish always looks the same.
   const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -19,14 +19,21 @@
   const revolve = (prof, color, o = {}) => ({ f: (u, v) => { const [r, y] = prof(v), a = u * TAU; return [(o.x || 0) + r * cos(a), y, (o.z || 0) + r * sin(a)]; }, core: () => [o.x || 0, o.y || 0, o.z || 0], color, ...o });
   // Round-edged disc or puck.
   const puck = (x, y, z, r, h, color, o = {}) => ({
-    f: (u, v) => { const a = u * TAU, b = (v - .5) * PI, e = o.e || .35, c = pow(cos(b), e), s = sign(b) * pow(abs(sin(b)), e), rr = r * (1 + (o.rough || 0) * lump(cos(a) * 2, s, sin(a) * 2)); return [x + rr * c * cos(a), y + h / 2 * s + (o.rough || 0) * .5 * lump(c * cos(a) * 3, 1, c * sin(a) * 3), z + rr * c * sin(a)]; },
+    f: (u, v) => { const a = u * TAU, b = (v - .5) * PI, e = 2 / (o.e || .35), m = pow(pow(cos(b), e) + pow(abs(sin(b)), e), -1 / e), c = cos(b) * m, s = sin(b) * m, rr = r * (1 + (o.rough || 0) * lump(cos(a) * 2, s, sin(a) * 2)); return [x + rr * c * cos(a), y + h / 2 * s + (o.rough || 0) * .5 * lump(c * cos(a) * 3, 1, c * sin(a) * 3), z + rr * c * sin(a)]; },
     core: () => [x, y, z], color, ...o });
   const ball = (x, y, z, rx, ry, rz, color, o = {}) => ({
     f: (u, v) => { const a = u * TAU, b = (v - .5) * PI, t = o.turn || 0, k = 1 + (o.rough || 0) * lump(cos(a) * cos(b) * 2.5, sin(b) * 2.5, sin(a) * cos(b) * 2.5), px = rx * k * cos(b) * cos(a), pz = rz * k * cos(b) * sin(a); return [x + px * cos(t) - pz * sin(t), y + ry * k * sin(b), z + px * sin(t) + pz * cos(t)]; },
     core: () => [x, y, z], color, ...o });
   const block = (x, y, z, rx, ry, rz, color, o = {}) => ({
-    f: (u, v) => { const a = u * TAU, b = (v - .5) * PI, e = o.e || .4, q = t => sign(t) * pow(abs(t), e), c = q(cos(b)), t = o.turn || 0, px = rx * c * q(cos(a)), pz = rz * c * q(sin(a)); return [x + px * cos(t) - pz * sin(t), y + ry * q(sin(b)) + (o.bend ? o.bend(px, pz) : 0), z + px * sin(t) + pz * cos(t)]; },
+    f: (u, v) => { const a = u * TAU, b = (v - .5) * PI, e = 2 / (o.e || .4), t = o.turn || 0, X = cos(b) * cos(a), Y = sin(b), Z = cos(b) * sin(a), m = pow(pow(abs(X), e) + pow(abs(Y), e) + pow(abs(Z), e), -1 / e), px = rx * X * m, pz = rz * Z * m; return [x + px * cos(t) - pz * sin(t), y + ry * Y * m + (o.bend ? o.bend(px, pz) : 0), z + px * sin(t) + pz * cos(t)]; },
     core: () => [x, y, z], color, ...o });
+  // Straight-sided slab: a top and four walls (the underside is never seen).
+  const slab = (x, y, z, rx, ry, rz, color) => {
+    const wall = f => ({ f, core: () => [x, y, z], color });
+    return [wall((u, v) => [x + rx * (u * 2 - 1), y + ry, z + rz * (v * 2 - 1)]),
+      ...[-1, 1].map(s => wall((u, v) => [x + rx * (u * 2 - 1), y + ry * (v * 2 - 1), z + rz * s])),
+      ...[-1, 1].map(s => wall((u, v) => [x + rx * s, y + ry * (v * 2 - 1), z + rz * (u * 2 - 1)]))];
+  };
   const tube = (curve, r, color, o = {}) => ({
     f: (u, v) => { const p = curve(u), q = curve(u + 1e-3), a = v * TAU; let tx = q[0] - p[0], tz = q[2] - p[2]; const l = hypot(tx, tz) || 1; return [p[0] - tz / l * r * cos(a), p[1] + r * sin(a), p[2] + tx / l * r * cos(a)]; },
     core: u => curve(u), color, ...o });
@@ -79,9 +86,9 @@
       const nig = [-.95, -.32, .31, .94], rolls = [-.75, -.15, .45], rz = .62, z0 = -.32, t = .28;
       const fish = (x, a, b) => block(x, .62, z0, .25, .075, .58, p => sin((p[2] - z0) * 26 + (p[0] - x) * 9) > .72 ? hex(b) : hex(a), { e: .55, turn: 0, bend: (px, pz) => -.34 * pz * pz - .9 * px * px });
       return [
-        { lift: 0, s: [block(0, .09, 0, 1.6, .08, 1.12, p => mix(hex(0x8a5a34), hex(0xc08a55), .5 + .5 * sin(p[2] * 16 + sin(p[0] * 2.2))), { e: .16 })] },
+        { lift: 0, s: slab(0, .09, 0, 1.6, .08, 1.12, p => mix(hex(0x8a5a34), hex(0xc08a55), .5 + .5 * sin(p[2] * 16 + sin(p[0] * 2.2)))) },
         { label: 'Nori', lift: .25, s: rolls.map(x => ({ ...revolve(v => [t, .19 + .4 * v], tones(0x17301f, 0x2d5638, 6), { x, z: rz, two: true }) })) },
-        { label: 'Seasoned rice', lift: .75, s: [...nig.map(x => block(x, .36, z0, .22, .17, .46, tones(0xfffaf0, 0xe4d8c6, 9), { e: .6 })), ...rolls.map(x => puck(x, .39, rz, t - .02, .42, tones(0xfffaf0, 0xe4d8c6, 9), { e: .2 }))] },
+        { label: 'Seasoned rice', lift: .75, s: [...nig.map(x => block(x, .36, z0, .22, .17, .46, tones(0xfffaf0, 0xe4d8c6, 9), { e: .6 })), ...rolls.map(x => puck(x, .39, rz, t - .035, .42, tones(0xfffaf0, 0xe4d8c6, 9), { e: .2 }))] },
         { label: 'Cucumber', lift: 1.2, s: rolls.map(x => puck(x, .56, rz, .1, .1, p => hypot(p[0] - x, p[2] - rz) > .075 ? hex(0x2f7d32) : hex(0xb9e08a), { w: 1.6 })) },
         { label: 'Salmon', lift: 1.45, s: [fish(nig[0], 0xff7a3d, 0xffd2b0), fish(nig[1], 0xff7a3d, 0xffd2b0)] },
         { label: 'Tuna', lift: 1.75, s: [fish(nig[2], 0xc21f35, 0xe45a63), fish(nig[3], 0xc21f35, 0xe45a63)] },
@@ -111,17 +118,22 @@
       return { p, l: Number.isFinite(l) ? l / H / H : 0, n: l ? [nx / l, ny / l, nz / l] : [0, 1, 0] };
     };
     dish.parts.forEach(part => part.s.forEach(s => {
-      const probe = Array.from({ length: 160 }, () => at(s, rnd() * .998, rnd() * .998).l).sort((a, b) => a - b);
-      surfs.push({ s, lift: part.lift, top: probe[152] || 1, area: probe.slice(0, 157).reduce((a, b) => a + b, 0) / 157 * (s.w || 1) });
+      // Measure the surface on a grid, so points can be spread evenly over its real area.
+      const G = 36, row = new Float64Array(G + 1), cell = new Float64Array(G * (G + 1)), sizes = [];
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) sizes.push(at(s, (i + .5) / G * .998, (j + .5) / G * .998).l);
+      const cap = sizes.slice().sort((a, b) => a - b)[sizes.length * .98 | 0];
+      for (let j = 0; j < G; j++) { let sum = 0; for (let i = 0; i < G; i++) cell[j * (G + 1) + i + 1] = sum += min(sizes[j * G + i], cap) + 1e-9; row[j + 1] = row[j] + sum; }
+      surfs.push({ s, lift: part.lift, G, row, cell, area: row[G] / G / G * (s.w || 1) });
     }));
     const total = surfs.reduce((a, x) => a + x.area, 0), whole = new Float32Array(n * 9), apart = new Float32Array(n * 9);
     let i = 0, acc = 0;
-    for (const { s, lift, top, area } of surfs) {
+    const pick = (sums, from, G, t) => { t *= sums[from + G]; let k = 0; while (k < G - 1 && sums[from + k + 1] < t) k++; return (k + (t - sums[from + k]) / (sums[from + k + 1] - sums[from + k])) / G * .998; };
+    for (const { s, lift, G, row: rows, cell, area } of surfs) {
       acc += area;
-      const end = s === surfs[surfs.length - 1].s ? n : Math.round(acc / total * n);
-      for (; i < end; i++) {
-        let u, v, q, k = 0;
-        do { u = rnd() * .998; v = rnd() * .998; q = at(s, u, v); } while (q.l < rnd() * top && ++k < 30);
+      const end = s === surfs[surfs.length - 1].s ? n : Math.round(acc / total * n), ou = rnd(), ov = rnd();
+      for (let k = 1; i < end; i++, k++) {
+        // R2 sequence: evenly spaced without lining up, so no bare patches.
+        const v = pick(rows, 0, G, (ov + k * .5698402909980532) % 1), u = pick(cell, min(G - 1, v / .998 * G | 0) * (G + 1), G, (ou + k * .7548776662466927) % 1), q = at(s, u, v);
         let [x, y, z] = q.p, m = q.n;
         if (s.two) m = m.map(c => c * .5);
         else { const c = s.core(u, v); if (m[0] * (x - c[0]) + m[1] * (y - c[1]) + m[2] * (z - c[2]) < 0) m = m.map(c => -c); }
@@ -139,8 +151,9 @@
       part.s.forEach(s => { for (let k = 0; k < 200; k++) s.f(rnd(), rnd()).forEach((c, a) => { lo[a] = min(lo[a], c); hi[a] = max(hi[a], c); }); });
       return { text: part.label, at: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2 + part.lift, (lo[2] + hi[2]) / 2], r: max(hi[0] - lo[0], hi[2] - lo[2]) / 2 };
     });
+    let radius = 0; for (let k = 0; k < whole.length; k += 9) radius = max(radius, hypot(whole[k], whole[k + 2]));
     let hw = 0, ha = 0; for (let k = 1; k < whole.length; k += 9) { hw = max(hw, whole[k]); ha = max(ha, apart[k]); }
-    return { whole: shuffled(whole), apart: shuffled(apart), labels, height: [hw, ha] };
+    return { whole: shuffled(whole), apart: shuffled(apart), labels, radius, grain: sqrt(total / n), height: [hw, ha] };
   }
 
   window.GERMENU_3D = { DISHES, build };
